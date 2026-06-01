@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:productcatalogapp/app/urls.dart';
+import 'package:productcatalogapp/core/services/network_caller.dart';
+import 'package:productcatalogapp/features/Common/presentation/widgets/product_card.dart';
 import 'package:productcatalogapp/features/Product Home/data/models/product_list_model.dart';
+import 'package:productcatalogapp/features/Product Home/presentation/screens/product_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -9,162 +14,183 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<ProductModel> products = [
-    ProductModel(
-      id: 1,
-      title: 'Classic Sneakers',
-      price: 59.99,
-      description: 'Comfortable everyday sneakers.',
-      category: 'Footwear',
-      image: 'https://via.placeholder.com/150',
-      rate: 4.5,
-      count: 120,
-    ),
-    ProductModel(
-      id: 2,
-      title: 'Leather Backpack',
-      price: 89.75,
-      description: 'Stylish leather backpack for work.',
-      category: 'Bags',
-      image: 'https://via.placeholder.com/150',
-      rate: 4.7,
-      count: 85,
-    ),
-    ProductModel(
-      id: 3,
-      title: 'Wireless Headphones',
-      price: 129.99,
-      description: 'Noise-cancelling over-ear headphones.',
-      category: 'Electronics',
-      image: 'https://via.placeholder.com/150',
-      rate: 4.8,
-      count: 230,
-    ),
-    ProductModel(
-      id: 4,
-      title: 'Smart Watch',
-      price: 149.99,
-      description: 'Track fitness and notifications.',
-      category: 'Wearables',
-      image: 'https://via.placeholder.com/150',
-      rate: 4.4,
-      count: 190,
-    ),
-    ProductModel(
-      id: 5,
-      title: 'Running Shorts',
-      price: 24.50,
-      description: 'Lightweight sporty shorts.',
-      category: 'Apparel',
-      image: 'https://via.placeholder.com/150',
-      rate: 4.2,
-      count: 72,
-    ),
-    ProductModel(
-      id: 6,
-      title: 'Travel Mug',
-      price: 19.90,
-      description: 'Insulated mug for hot drinks.',
-      category: 'Accessories',
-      image: 'https://via.placeholder.com/150',
-      rate: 4.6,
-      count: 143,
-    ),
-  ];
+  bool _productListInProgress = false;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  final List<ProductModel> _productList = [];
+  List<ProductModel> get _filteredProductList {
+    if (_searchQuery.isEmpty) return _productList;
+    final normalizedQuery = _searchQuery.toLowerCase().trim();
+    return _productList.where((product) {
+      return product.title.toLowerCase().contains(normalizedQuery) ||
+          product.category.toLowerCase().contains(normalizedQuery);
+    }).toList();
+  }
+
+  Future<void> _fetchProductListApi() async {
+    if (_productListInProgress) return;
+
+    _productListInProgress = true;
+    setState(() {});
+    ApiResponse response = await NetworkCaller.getRequest(
+      url: Urls.productListUrl,
+    );
+    if (response.isSuccess) {
+      _productList.clear();
+
+      final List data = response.responseData;
+
+      for (final item in data) {
+        _productList.add(ProductModel.fromJson(item));
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          backgroundColor: Colors.red,
+          content: Center(
+            child: Text(
+              response.errorMessage,
+              style: TextStyle(
+                fontSize: 18,
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    _productListInProgress = false;
+    setState(() {});
+  }
+
+  // init function
+  @override
+  void initState() {
+    super.initState();
+    _fetchProductListApi();
+  }
+
+
+// dispose fucntion
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final filteredProducts = _filteredProductList;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Product Catalog'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text(
+          'Product List',
+          style: TextStyle(
+            fontSize: 22,
+            color: Colors.black,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        centerTitle: true,
+      ),
       body: Padding(
         padding: const EdgeInsets.all(12.0),
-        child: GridView.builder(
-          itemCount: products.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.65,
-          ),
-          itemBuilder: (context, index) {
-            final product = products[index];
-            return Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(12),
-                        topRight: Radius.circular(12),
-                      ),
-                      child: Image.network(
-                        product.image,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Center(
-                            child: Icon(Icons.image_not_supported),
-                          );
+        child: Column(
+          children: [
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search products...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {
+                            _searchQuery = '';
+                          });
                         },
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '\$${product.price.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+              ),
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value;
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Visibility(
+                visible: _productListInProgress == false,
+                replacement: const Center(child: CircularProgressIndicator()),
+                child: RefreshIndicator(
+                  onRefresh: _fetchProductListApi,
+                  child: filteredProducts.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
                           children: [
-                            const Icon(
-                              Icons.star,
-                              size: 14,
-                              color: Colors.amber,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              product.rate.toStringAsFixed(1),
-                              style: const TextStyle(fontSize: 12),
+                            Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 48),
+                                child: Text(
+                                  _searchQuery.isEmpty
+                                      ? 'No products available.'
+                                      : 'No products match "$_searchQuery".',
+                                  style: const TextStyle(fontSize: 16),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
                             ),
                           ],
+                        )
+                      : GridView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: filteredProducts.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: 0.65,
+                              ),
+                          itemBuilder: (context, index) {
+                            final product = filteredProducts[index];
+
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                Get.to(
+                                  () => ProductDetailsScreen(product: product),
+                                );
+                              },
+                              child: ProductCard(
+                                title: product.title,
+                                price: product.price,
+                                image: product.image,
+                                description: product.description,
+                                category: product.category,
+                                rate: product.rate,
+                                count: product.count,
+                              ),
+                            );
+                          },
                         ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
