@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:productcatalogapp/features/Favourites/data/controllers/favorites_controller.dart';
 
-class ProductCard extends StatelessWidget {
+class ProductCard extends StatefulWidget {
+  final int productId;
   final String title;
   final double price;
   final String description;
@@ -11,7 +14,7 @@ class ProductCard extends StatelessWidget {
 
   const ProductCard({
     super.key,
-
+    required this.productId,
     required this.title,
     required this.price,
     required this.description,
@@ -20,6 +23,23 @@ class ProductCard extends StatelessWidget {
     required this.rate,
     required this.count,
   });
+
+  @override
+  State<ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<ProductCard> {
+  late FavoritesController _favoritesController;
+
+  @override
+  void initState() {
+    super.initState();
+    _favoritesController = Get.put(FavoritesController());
+  }
+
+  Future<void> _handleFavoriteTap() async {
+    await _favoritesController.toggleFavorite(widget.productId);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +67,7 @@ class ProductCard extends StatelessWidget {
 
               // image
               child: Image.network(
-                image,
+                widget.image,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
                   return const Center(child: Icon(Icons.image_not_supported));
@@ -62,7 +82,7 @@ class ProductCard extends StatelessWidget {
               children: [
                 // title
                 Text(
-                  title,
+                  widget.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -74,7 +94,7 @@ class ProductCard extends StatelessWidget {
 
                 // price
                 Text(
-                  '\$${price.toStringAsFixed(2)}',
+                  '\$${widget.price.toStringAsFixed(2)}',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -88,9 +108,24 @@ class ProductCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     // rating
                     Text(
-                      rate.toStringAsFixed(1),
+                      widget.rate.toStringAsFixed(1),
 
                       style: const TextStyle(fontSize: 12),
+                    ),
+                    Spacer(),
+
+                    InkWell(
+                      onTap: _handleFavoriteTap,
+                      child: Obx(() {
+                        final isFavorite = _favoritesController.isFavorite(
+                          widget.productId,
+                        );
+                        return Icon(
+                          Icons.favorite,
+                          size: 14,
+                          color: isFavorite ? Colors.red : Colors.grey.shade400,
+                        );
+                      }),
                     ),
                   ],
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:productcatalogapp/features/Product%20Home/presentation/screens/home_screen.dart';
 import 'package:productcatalogapp/features/Profile/presentation/screens/profile_screen.dart';
+import 'package:productcatalogapp/features/Favourites/presentation/screens/favorites_screen.dart';
 
 class BottomNavControllerScreen extends StatefulWidget {
   final int initialIndex;
@@ -16,7 +17,7 @@ class _BottomNavControllerState extends State<BottomNavControllerScreen> {
 
   final List<Widget> _pages = [
     HomeScreen(),
-    const Center(child: Text('Favorites')),
+    const FavoritesScreen(),
     const ProfileScreen(),
   ];
 
@@ -51,7 +52,7 @@ class _BottomNavControllerState extends State<BottomNavControllerScreen> {
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(
-              color: Colors.deepOrange, // Border color
+              color: Colors.deepOrange.shade100, // Border color
               width: 1, // Border thickness
             ),
           ),

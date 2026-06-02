@@ -21,6 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<ProductModel> _productList = [];
   List<ProductModel> get _filteredProductList {
     if (_searchQuery.isEmpty) return _productList;
+
     final normalizedQuery = _searchQuery.toLowerCase().trim();
     return _productList.where((product) {
       return product.title.toLowerCase().contains(normalizedQuery) ||
@@ -73,8 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _fetchProductListApi();
   }
 
-
-// dispose fucntion
+  // dispose fucntion
   @override
   void dispose() {
     _searchController.dispose();
@@ -98,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
         centerTitle: true,
       ),
       body: Padding(
-        padding: const EdgeInsets.all(12.0),
+        padding: const EdgeInsets.only(left: 12, right: 12, top: 12),
         child: Column(
           children: [
             TextField(
@@ -143,7 +143,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             Center(
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 48),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 48,
+                                ),
                                 child: Text(
                                   _searchQuery.isEmpty
                                       ? 'No products available.'
@@ -176,6 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 );
                               },
                               child: ProductCard(
+                                productId: product.id,
                                 title: product.title,
                                 price: product.price,
                                 image: product.image,
